@@ -1,0 +1,54 @@
+// prisma/schema.prisma
+generator client {
+  provider        = "prisma-client-js"
+  output          = "./generated/client"
+  previewFeatures = ["driverAdapters", "multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["plinko-lab"]
+  // url line is removed entirely
+}
+
+model Round {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Game state machine
+  status Status @default(CREATED)
+
+  // Fairness fields
+  nonce        String // Random or incrementing number
+  commitHex    String  @unique // SHA256(serverSeed + ":" + nonce)
+  serverSeed   String? // Only revealed after game ends
+  clientSeed   String // Provided by player
+  combinedSeed String // SHA256(serverSeed + ":" + clientSeed + ":" + nonce)
+  pegMapHash   String // SHA256(JSON.stringify(pegMap))
+
+  // Game outcome
+  rows             Int   @default(12)
+  dropColumn       Int // 0-12 where player dropped
+  binIndex         Int // 0-12 where ball landed
+  payoutMultiplier Float // Payout for this bin
+  betCents         Int // Bet amount in cents (no decimals issues)
+  pathJson         Json // Stores array of 'L'/'R' decisions for replay
+
+  // Timestamps
+  revealedAt DateTime? // When serverSeed was revealed
+
+  @@index([commitHex])
+  @@index([createdAt])
+  @@index([status])
+  @@schema("plinko-lab")
+}
+
+enum Status {
+  CREATED // Round created, commit sent, waiting for client action
+  STARTED // Client played, outcome determined, waiting for reveal
+  REVEALED // Server seed revealed, round complete
+  CANCELLED // Round expired or abandoned
+
+  @@schema("plinko-lab")
+}

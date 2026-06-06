@@ -2,16 +2,19 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Volume2, VolumeX, RefreshCw, ArrowLeftRight, Space } from 'lucide-react';
+import { Volume2, VolumeX, RefreshCw, ArrowLeftRight, Lock } from 'lucide-react';
 
 interface ControlsProps {
   onDrop: (dropColumn: number, betCents: number, clientSeed: string) => Promise<void>;
   isDropping: boolean;
   isMuted: boolean;
   toggleMute: () => void;
+  activeCommitHex: string | null; // NEW PROP
 }
 
-export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsProps) {
+const MAX_BET_CENTS = 100000;
+
+export function Controls({ onDrop, isDropping, isMuted, toggleMute, activeCommitHex }: ControlsProps) {
   const [dropColumn, setDropColumn] = useState(6);
   const [betCents, setBetCents] = useState(100);
   const [clientSeed, setClientSeed] = useState('');
@@ -20,31 +23,27 @@ export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsPr
     setClientSeed(Math.random().toString(36).substring(2, 15));
   }, []);
 
-  // Keyboard Accessibility
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Prevent scrolling when using spacebar to play
-      if (e.code === 'Space' && e.target === document.body) {
-        e.preventDefault();
-      }
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.code === 'Space' && e.target === document.body) e.preventDefault();
       
-      if (isDropping) return;
+      if (isDropping || !activeCommitHex) return; // Prevent drop if commit isn't ready
 
-      if (e.key === 'ArrowLeft') {
-        setDropColumn((prev) => Math.max(0, prev - 1));
-      } else if (e.key === 'ArrowRight') {
-        setDropColumn((prev) => Math.min(12, prev + 1));
-      } else if (e.code === 'Space') {
-        onDrop(dropColumn, betCents, clientSeed);
-      }
+      if (e.key === 'ArrowLeft') setDropColumn((prev) => Math.max(0, prev - 1));
+      else if (e.key === 'ArrowRight') setDropColumn((prev) => Math.min(12, prev + 1));
+      else if (e.code === 'Space') onDrop(dropColumn, betCents, clientSeed);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [dropColumn, betCents, clientSeed, isDropping, onDrop]);
+  }, [dropColumn, betCents, clientSeed, isDropping, activeCommitHex, onDrop]);
+
+  // Is the UI ready to allow a drop?
+  const isReady = !isDropping && activeCommitHex && clientSeed;
 
   return (
-    <div className="bg-[#1a1a1a] p-6 rounded-xl border border-white/10 flex flex-col gap-6 w-full">
+    <div className="bg-[#1a1a1a] p-6 rounded-xl border border-white/10 flex flex-col gap-6 w-full shadow-lg">
       
       {/* Header */}
       <div className="flex justify-between items-center">
@@ -52,13 +51,22 @@ export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsPr
         <button 
           onClick={toggleMute}
           className="text-white/50 hover:text-white transition-colors"
-          aria-label={isMuted ? "Unmute" : "Mute"}
         >
           {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
         </button>
       </div>
 
-      {/* Target Column Selector (Scrollable on Mobile) */}
+      {/* PRO CASINO DISPLAY: Active Server Hash */}
+      <div className="bg-black/50 border border-white/5 p-3 rounded flex flex-col gap-1">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#4ecdc4]">
+          <Lock size={12} /> Active Server Hash
+        </div>
+        <div className="font-mono text-xs text-white/50 truncate">
+          {activeCommitHex ? activeCommitHex : 'Generating new secure seed...'}
+        </div>
+      </div>
+
+      {/* Target Column Selector */}
       <div className="space-y-2">
         <div className="flex justify-between text-xs text-white/50 uppercase font-bold tracking-wider">
           <span>Target Bin</span>
@@ -87,11 +95,13 @@ export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsPr
       {/* Inputs Grid */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-xs text-white/50 uppercase font-bold tracking-wider">Bet (Cents)</label>
+          <label className="text-xs text-white/50 uppercase font-bold tracking-wider">
+            Bet (Max {MAX_BET_CENTS.toLocaleString('en-US')}¢)
+          </label>
           <input
             type="number"
             value={betCents}
-            onChange={(e) => setBetCents(Math.max(1, parseInt(e.target.value) || 0))}
+            onChange={(e) => setBetCents(Math.min(MAX_BET_CENTS, Math.max(1, parseInt(e.target.value) || 0)))}
             disabled={isDropping}
             className="w-full bg-black border border-white/10 rounded p-3 text-white font-mono focus:border-[#ff6b35] outline-none transition-colors"
           />
@@ -99,7 +109,7 @@ export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsPr
         
         <div className="space-y-2">
           <label className="text-xs text-white/50 uppercase font-bold tracking-wider flex justify-between">
-            Seed
+            Client Seed
             <button onClick={() => setClientSeed(Math.random().toString(36).substring(2, 15))} disabled={isDropping}>
               <RefreshCw size={12} className="hover:text-white" />
             </button>
@@ -117,22 +127,16 @@ export function Controls({ onDrop, isDropping, isMuted, toggleMute }: ControlsPr
       {/* Action Button */}
       <button
         onClick={() => onDrop(dropColumn, betCents, clientSeed)}
-        disabled={isDropping || !clientSeed}
+        disabled={!isReady}
         className={`
           w-full py-4 rounded font-bold uppercase tracking-widest transition-all
-          ${isDropping 
+          ${!isReady
             ? 'bg-white/10 text-white/50 cursor-not-allowed' 
             : 'bg-white text-black hover:bg-[#ff6b35] hover:text-white hover:shadow-[0_0_20px_rgba(255,107,53,0.4)]'}
         `}
       >
-        {isDropping ? 'Computing Trajectory...' : 'Initiate Drop'}
+        {!activeCommitHex ? 'Securing Server...' : isDropping ? 'Computing Trajectory...' : 'Initiate Drop'}
       </button>
-
-      {/* Accessibility Hints */}
-      <div className="flex items-center justify-center gap-4 text-xs text-white/30 font-mono">
-        <span className="flex items-center gap-1"><ArrowLeftRight size={12}/> Select</span>
-        <span className="flex items-center gap-1"><span className="border border-white/20 rounded px-1">Space</span> Drop</span>
-      </div>
     </div>
   );
 }

@@ -1,9 +1,10 @@
 // app/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { PlinkoBoard } from '@/components/game/PlinkoBoard';
 import { Controls } from '@/components/game/Controls';
+
 import { motion } from 'framer-motion';
 import { Trophy, TrendingUp, ShieldCheck } from 'lucide-react';
 import { useSound } from '@/hooks/useSound';
@@ -13,9 +14,15 @@ interface RoundResult {
   binIndex: number;
   payoutMultiplier: number;
   payoutCents: number;
+  serverSeed?: string; // Added to store the revealed seed
 }
 
 export default function GamePage() {
+  // Active Round State (Pre-fetched)
+  const [activeRoundId, setActiveRoundId] = useState<string | null>(null);
+  const [activeCommitHex, setActiveCommitHex] = useState<string | null>(null);
+  const isInitialized = useRef(false);
+
   // Game State
   const [isDropping, setIsDropping] = useState(false);
   const [activeDropColumn, setActiveDropColumn] = useState(6);
@@ -23,40 +30,71 @@ export default function GamePage() {
   const [finalBin, setFinalBin] = useState<number | null>(null);
   
   // History & Session State
-  const [pendingRoundId, setPendingRoundId] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<RoundResult | null>(null);
   const [roundHistory, setRoundHistory] = useState<RoundResult[]>([]);
   
+  // Easter Egg States
+  const [isTilt, setIsTilt] = useState(false);
+  const [centerStreak, setCenterStreak] = useState(0);
+  
   // Audio
   const { isMuted, toggleMute, playPegHit, playWin } = useSound();
+
+  // Fetches a brand new COMMIT from the server
+  const prepNewRound = async () => {
+    try {
+      const res = await fetch('/api/rounds', { method: 'POST' });
+      const data = await res.json();
+      setActiveRoundId(data.roundId);
+      setActiveCommitHex(data.commitHex);
+    } catch (error) {
+      console.error('Failed to prep new round:', error);
+    }
+  };
+
+  // INITIAL LOAD: Get the first round
+  useEffect(() => {
+    if (!isInitialized.current) {
+      isInitialized.current = true;
+      prepNewRound();
+    }
+  }, []);
+
+  // TILT Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement) return; 
+      if (e.key.toLowerCase() === 't') {
+        setIsTilt(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
   
   const handleDrop = async (dropColumn: number, betCents: number, clientSeed: string) => {
+    if (!activeRoundId) return; // Guard: Wait for commit
+    
     setIsDropping(true);
     setActiveDropColumn(dropColumn);
     setFinalBin(null);
     setCurrentPath(null);
     
     try {
-      // 1. Commit Phase (Create hidden round)
-      const commitRes = await fetch('/api/rounds', { method: 'POST' });
-      const { roundId } = await commitRes.json();
-      setPendingRoundId(roundId);
-      
-      // 2. Start Phase (Get math outcome)
-      const startRes = await fetch(`/api/rounds/${roundId}/start`, {
+      // Skip commit (already done), jump straight to START
+      const startRes = await fetch(`/api/rounds/${activeRoundId}/start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientSeed, betCents, dropColumn }),
       });
       const data = await startRes.json();
       
-      // 3. Trigger Board Animation
       setCurrentPath(data.path);
       setFinalBin(data.binIndex);
       
-      // Prepare result (but don't show it in UI until animation finishes)
+      // Store result internally (revealed to user after animation)
       setLastResult({
-        roundId,
+        roundId: activeRoundId,
         binIndex: data.binIndex,
         payoutMultiplier: data.payoutMultiplier,
         payoutCents: data.payoutCents
@@ -68,31 +106,43 @@ export default function GamePage() {
     }
   };
 
-  // Called natively by Framer Motion when the ball physically lands
   const handleAnimationComplete = async (bin: number, mult: number) => {
     playWin(mult);
     setIsDropping(false);
     
-    // Update UI History
-    if (lastResult) {
-      setRoundHistory(prev => [lastResult, ...prev].slice(0, 5));
-    }
+    if (bin === 6) setCenterStreak(prev => prev + 1);
+    else setCenterStreak(0);
+    
+    if (!activeRoundId || !lastResult) return;
 
-    // 4. Reveal Phase (Persist server seed to database)
-    if (pendingRoundId) {
-      try {
-        await fetch(`/api/rounds/${pendingRoundId}/reveal`, { method: 'POST' });
-      } catch (error) {
-        console.error('Reveal failed:', error);
-      }
+    try {
+      // 1. REVEAL the server seed
+      const revealRes = await fetch(`/api/rounds/${activeRoundId}/reveal`, { method: 'POST' });
+      const { serverSeed } = await revealRes.json();
+      
+      // 2. Update UI History with the revealed seed
+      const completedRound = { ...lastResult, serverSeed };
+      setRoundHistory(prev => [completedRound, ...prev].slice(0, 5));
+      setLastResult(completedRound);
+      
+      // 3. PREP the next round instantly in the background
+      setActiveRoundId(null);
+      setActiveCommitHex(null);
+      await prepNewRound();
+      
+    } catch (error) {
+      console.error('Reveal failed:', error);
     }
   };
   
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 font-sans selection:bg-[#ff6b35] selection:text-white">
-      {/* Header */}
+    <main 
+      className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 font-sans selection:bg-[#ff6b35] selection:text-white transition-all duration-500"
+      style={isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}}
+    >
+      {/* Header section remains identical */}
       <div className="text-center mb-10 relative">
-       
+
         <motion.h1 
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -111,11 +161,8 @@ export default function GamePage() {
         </motion.div>
       </div>
       
-      {/* Game Layout */}
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
-          
-          {/* Board Area */}
           <div className="flex-1 w-full flex justify-center items-start pt-4 lg:pt-0">
             <PlinkoBoard
               dropColumn={activeDropColumn}
@@ -124,19 +171,19 @@ export default function GamePage() {
               finalBin={finalBin}
               onRowHit={playPegHit}
               onAnimationComplete={handleAnimationComplete}
+              isGoldenBall={centerStreak >= 3}
             />
           </div>
           
-          {/* Sidebar Area */}
           <div className="w-full lg:w-[400px] flex flex-col gap-6">
             <Controls 
               onDrop={handleDrop} 
               isDropping={isDropping}
               isMuted={isMuted}
               toggleMute={toggleMute}
+              activeCommitHex={activeCommitHex} // PASSING THE HASH DOWN
             />
             
-            {/* Last Result UI (Revealed ONLY after animation finishes) */}
             {lastResult && !isDropping && (
               <motion.div
                 initial={{ x: 50, opacity: 0 }}
@@ -170,7 +217,6 @@ export default function GamePage() {
               </motion.div>
             )}
             
-            {/* Session History Log */}
             {roundHistory.length > 0 && (
               <div className="bg-[#1a1a1a] p-5 rounded-xl border border-white/10">
                 <div className="flex items-center gap-2 mb-4">
@@ -191,13 +237,6 @@ export default function GamePage() {
           </div>
         </div>
       </div>
-      
-      {/* Footer */}
-      <footer className="text-center mt-16 pt-8 border-t border-white/10 pb-8">
-        <p className="text-xs font-mono text-white/30 tracking-widest">
-          © 2026 PLINKO LAB • MX-BRUTALIST EDITION
-        </p>
-      </footer>
     </main>
   );
 }

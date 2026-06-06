@@ -9,10 +9,11 @@ interface PlinkoBoardProps {
   rows?: number;
   dropColumn: number;
   isDropping: boolean;
-  path: string[] | null; // e.g., ['L', 'R', 'L', ...]
+  path: string[] | null;
   finalBin: number | null;
   onAnimationComplete?: (binIndex: number, multiplier: number) => void;
   onRowHit?: () => void;
+  isGoldenBall?: boolean;
 }
 
 const PAYOUT_MULTIPLIERS = [5.6, 2.8, 1.6, 1.2, 1, 0.8, 0.5, 0.8, 1, 1.2, 1.6, 2.8, 5.6];
@@ -25,18 +26,30 @@ export function PlinkoBoard({
   finalBin,
   onAnimationComplete,
   onRowHit,
+  isGoldenBall = false,
 }: PlinkoBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [highlightedBin, setHighlightedBin] = useState<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  
+  // Guard to prevent Framer Motion from double-firing the completion event
+  const hasCompletedRef = useRef(false);
 
   const boardWidth = 800;
   const boardHeight = 600;
   const binWidth = boardWidth / 13;
-  const rowSpacing = 40; // Fixed spacing from your spec
-  const startY = 50; // Top margin
+  const rowSpacing = 40; 
+  const startY = 40; 
 
-  // 1. Draw Static Canvas (Runs once, or on resize)
+  // Reset the guard when a new drop starts
+  useEffect(() => {
+    if (isDropping) {
+      hasCompletedRef.current = false;
+      setHighlightedBin(null);
+    }
+  }, [isDropping]);
+
+  // 1. Draw True Pyramid Canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -44,14 +57,16 @@ export function PlinkoBoard({
 
     ctx.clearRect(0, 0, boardWidth, boardHeight);
 
-    // Draw Pegs
-    ctx.fillStyle = '#4a4a4a'; // Grey pegs
+    // Draw Triangular Peg Layout (Pyramid)
+    ctx.fillStyle = '#4a4a4a';
     for (let row = 0; row < rows; row++) {
-      const isEvenRow = row % 2 === 0;
-      const pegsInRow = isEvenRow ? 14 : 13;
+      const pegsInRow = row + 1; // Row 0 has 1 peg, Row 11 has 12 pegs
+      
+      // Calculate starting X to perfectly center the row of pegs
+      const rowStartX = (boardWidth / 2) - ((pegsInRow - 1) * (binWidth / 2));
 
       for (let peg = 0; peg < pegsInRow; peg++) {
-        const x = isEvenRow ? peg * binWidth : peg * binWidth + binWidth / 2;
+        const x = rowStartX + (peg * binWidth);
         const y = startY + row * rowSpacing;
 
         ctx.beginPath();
@@ -78,21 +93,20 @@ export function PlinkoBoard({
     }
   }, [boardWidth, boardHeight, rows, binWidth, startY, rowSpacing, highlightedBin]);
 
-  // 2. Generate Animation Keyframes from L/R Array
+  // 2. Generate Animation Keyframes
   const keyframes = useMemo(() => {
     if (!path) return null;
 
     const xPath: string[] = [];
     const yPath: string[] = [];
     
-    // Initial drop position
-    let currentX = dropColumn * binWidth + binWidth / 2;
+    // FIX: The ball MUST physically drop from the top center apex to match the backend math
+    let currentX = boardWidth / 2;
     let currentY = startY;
 
     xPath.push(`${(currentX / boardWidth) * 100}%`);
     yPath.push(`${(currentY / boardHeight) * 100}%`);
 
-    // Calculate shifts based on decisions
     path.forEach((direction) => {
       // Move half a bin width left or right
       currentX += direction === 'R' ? (binWidth / 2) : -(binWidth / 2);
@@ -102,24 +116,31 @@ export function PlinkoBoard({
       yPath.push(`${(currentY / boardHeight) * 100}%`);
     });
 
-    return { x: xPath, y: yPath };
-  }, [path, dropColumn, binWidth, boardWidth, boardHeight, startY, rowSpacing]);
+    // Add a final little drop so it plops visually into the bin
+    currentY += 25;
+    xPath.push(`${(currentX / boardWidth) * 100}%`);
+    yPath.push(`${(currentY / boardHeight) * 100}%`);
 
-  // 3. Handle Completion
+    return { x: xPath, y: yPath };
+  }, [path, boardWidth, boardHeight, startY, rowSpacing, binWidth]);
+
+  // 3. Handle Completion (With Double-Fire Guard)
   const handleComplete = () => {
-    if (finalBin !== null) {
+    if (finalBin !== null && !hasCompletedRef.current) {
+      hasCompletedRef.current = true; // Lock it so it only fires once
       setHighlightedBin(finalBin);
       const multiplier = PAYOUT_MULTIPLIERS[finalBin];
 
       if (!prefersReducedMotion) {
         confetti({
-          particleCount: multiplier >= 5 ? 150 : 50,
-          spread: 60,
+          particleCount: isGoldenBall ? 300 : (multiplier >= 5 ? 150 : 50),
+          spread: isGoldenBall ? 100 : 60,
           origin: { y: 0.8, x: (finalBin + 0.5) / 13 },
-          colors: ['#ff6b35', '#ffffff'],
+          colors: isGoldenBall ? ['#ffd700', '#ffaa00', '#ffffff'] : ['#ff6b35', '#ffffff'],
           disableForReducedMotion: true
         });
       }
+      
       onAnimationComplete?.(finalBin, multiplier);
     }
   };
@@ -140,12 +161,11 @@ export function PlinkoBoard({
             animate={{ left: keyframes.x, top: keyframes.y, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{
-              duration: prefersReducedMotion ? 0.1 : 2.5, // Snap to bottom if reduced motion
+              duration: prefersReducedMotion ? 0.1 : 2.5,
               ease: "linear",
               times: Array.from({ length: keyframes.x.length }, (_, i) => i / (keyframes.x.length - 1)),
             }}
             onUpdate={(latest) => {
-              // Trigger peg hit sound roughly when passing a row
               if (!prefersReducedMotion && typeof latest.top === 'string') {
                  const pct = parseFloat(latest.top);
                  if (pct % (rowSpacing / boardHeight * 100) < 1) {
@@ -154,7 +174,11 @@ export function PlinkoBoard({
               }
             }}
             onAnimationComplete={handleComplete}
-            className="absolute w-4 h-4 sm:w-6 sm:h-6 -ml-2 -mt-2 sm:-ml-3 sm:-mt-3 rounded-full bg-white z-10 shadow-[0_0_15px_rgba(255,255,255,0.8)]"
+            className={`absolute w-4 h-4 sm:w-6 sm:h-6 -ml-2 -mt-2 sm:-ml-3 sm:-mt-3 rounded-full z-10 ${
+              isGoldenBall 
+                ? "bg-gradient-to-br from-yellow-300 via-yellow-500 to-yellow-600 shadow-[0_0_30px_rgba(255,215,0,1)]" 
+                : "bg-white shadow-[0_0_15px_rgba(255,255,255,0.8)]"
+            }`}
           />
         )}
       </AnimatePresence>

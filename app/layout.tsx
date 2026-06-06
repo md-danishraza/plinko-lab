@@ -1,7 +1,7 @@
 // app/layout.tsx
 import type { Metadata } from "next";
 import { Space_Grotesk, Fira_Code, Inter } from "next/font/google";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
+
 import "./globals.css";
 
 const fontSans = Space_Grotesk({
@@ -40,9 +40,9 @@ export default function RootLayout({
       <body
         className={`${fontSans.variable} ${fontSerif.variable} ${fontMono.variable} antialiased`}
       >
-        <ThemeProvider>
+        
           {children}
-        </ThemeProvider>
+        
       </body>
     </html>
   );

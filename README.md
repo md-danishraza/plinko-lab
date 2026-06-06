@@ -89,6 +89,8 @@ The game uses a commit-reveal protocol with SHA256 hashing and a deterministic x
 
 ## 🏗 Architecture
 
+```
+
 ┌─────────────────────────────────────────────────────────────┐
 │ Client Browser │
 ├─────────────────────────────────────────────────────────────┤
@@ -129,6 +131,7 @@ The game uses a commit-reveal protocol with SHA256 hashing and a deterministic x
 ├─────────────────────────────────────────────────────────────┤
 │ Round table: id, status, seeds, pegMapHash, pathJson, etc │
 └─────────────────────────────────────────────────────────────┘
+```
 
 ### Data Flow (Provably-Fair Game)
 

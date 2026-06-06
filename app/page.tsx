@@ -1,103 +1,157 @@
-// app/page.tsx - Demo Theme Page (to be replaced with actual game)
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+// app/page.tsx
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import { PlinkoBoard } from '@/components/game/PlinkoBoard';
+import { Controls } from '@/components/game/Controls';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { motion } from 'framer-motion';
+import { Trophy, TrendingUp } from 'lucide-react';
+import { useSound } from '@/hooks/useSound';
+
+interface RoundResult {
+  binIndex: number;
+  payoutMultiplier: number;
+  payoutCents: number;
+}
+
+export default function GamePage() {
+  const [isDropping, setIsDropping] = useState(false);
+  const [currentPath, setCurrentPath] = useState<string[] | null>(null);
+  const [finalBin, setFinalBin] = useState<number | null>(null);
+  const [lastResult, setLastResult] = useState<RoundResult | null>(null);
+  const [roundHistory, setRoundHistory] = useState<RoundResult[]>([]);
+  
+  const { playPegHit } = useSound();
+  
+  const handleDrop = async (dropColumn: number, betCents: number, clientSeed: string) => {
+    setIsDropping(true);
+    setFinalBin(null);
+    
+    try {
+      const commitRes = await fetch('/api/rounds', { method: 'POST' });
+      const { roundId } = await commitRes.json();
+      
+      const startRes = await fetch(`/api/rounds/${roundId}/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clientSeed, betCents, dropColumn }),
+      });
+      const { path, binIndex, payoutMultiplier, payoutCents } = await startRes.json();
+      
+      setCurrentPath(path);
+      setFinalBin(binIndex);
+      
+      const result = { binIndex, payoutMultiplier, payoutCents };
+      setLastResult(result);
+      setRoundHistory(prev => [result, ...prev].slice(0, 5));
+      
+      setTimeout(async () => {
+        await fetch(`/api/rounds/${roundId}/reveal`, { method: 'POST' });
+      }, 2000);
+      
+    } catch (error) {
+      console.error('Drop failed:', error);
+    } finally {
+      setTimeout(() => setIsDropping(false), 2000);
+    }
+  };
+  
   return (
-    <main className="min-h-screen bg-background">
-      {/* Theme Toggle */}
+    <main className="min-h-screen bg-background p-6">
       <ThemeToggle />
       
-      {/* Hero Section */}
-      <div className="container mx-auto px-4 py-16">
-        <div className="text-center space-y-6">
-          <h1 className="text-6xl md:text-7xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-            Plinko Lab
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Provably-Fair Plinko Game with Deterministic Outcomes
-          </p>
-          <div className="flex gap-4 justify-center">
-            <Button size="lg" className="shadow-md">
-              Play Now
-            </Button>
-            <Button size="lg" variant="outline">
-              Verify Round
-            </Button>
+      {/* Header */}
+      <div className="text-center mb-8">
+        <motion.h1 
+          initial={{ y: -20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="text-5xl md:text-7xl font-primary font-black uppercase tracking-tighter bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent"
+        >
+          PLINKO LAB
+        </motion.h1>
+        <motion.p 
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="text-muted-foreground font-mono mt-2"
+        >
+          PROVABLY-FAIR • DETERMINISTIC • VERIFIABLE
+        </motion.p>
+      </div>
+      
+      {/* Game Layout */}
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col lg:flex-row gap-8 items-start">
+          {/* Board */}
+          <div className="flex-1 w-full flex justify-center">
+            <PlinkoBoard
+              dropColumn={6}
+              isDropping={isDropping}
+              path={currentPath}
+              finalBin={finalBin}
+              onRowHit={() => playPegHit()}
+              onAnimationComplete={(bin, mult) => {
+                console.log(`Landed in bin ${bin} with ${mult}x`);
+              }}
+            />
           </div>
-        </div>
-
-        {/* Font Demo Cards */}
-        <div className="grid md:grid-cols-3 gap-6 mt-20">
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="font-sans">Sans Serif</CardTitle>
-              <CardDescription>Montserrat - Clean & Modern</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="font-sans">
-                The quick brown fox jumps over the lazy dog. 1234567890
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="font-serif">Serif</CardTitle>
-              <CardDescription>Lora - Elegant & Readable</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="font-serif">
-                The quick brown fox jumps over the lazy dog. 1234567890
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg">
-            <CardHeader>
-              <CardTitle className="font-mono">Monospace</CardTitle>
-              <CardDescription>Space Mono - Technical & Precise</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="font-mono">
-                The quick brown fox jumps over the lazy dog. 1234567890
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Features Section */}
-        <div className="mt-20 text-center">
-          <h2 className="text-3xl font-bold mb-8">Features</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { title: "Provably Fair", desc: "Verify every round with SHA256" },
-              { title: "12 Rows", desc: "Classic Plinko experience" },
-              { title: "Deterministic", desc: "Same inputs = same outcomes" },
-              { title: "Open Source", desc: "Fully transparent code" },
-            ].map((feature, i) => (
-              <Card key={i} className="shadow-md">
-                <CardHeader>
-                  <CardTitle className="text-lg">{feature.title}</CardTitle>
-                  <CardDescription>{feature.desc}</CardDescription>
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-        </div>
-
-        {/* Status Badge */}
-        <div className="mt-20 text-center pb-10">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
-            Theme System Ready • Dark/Light Mode • Fonts Loaded
+          
+          {/* Sidebar */}
+          <div className="w-full lg:w-96 space-y-6">
+            <Controls onDrop={handleDrop} isDropping={isDropping} />
+            
+            {/* Last Result */}
+            {lastResult && (
+              <motion.div
+                initial={{ x: 100, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                className="brutal-card border-l-8 border-primary"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Trophy size={20} className="text-primary" />
+                    <span className="font-secondary font-bold uppercase text-sm">Last Result</span>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-3xl font-primary font-black text-primary">
+                      {lastResult.payoutMultiplier}x
+                    </div>
+                    <div className="text-sm font-mono text-muted-foreground">
+                      +{lastResult.payoutCents}¢
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+            
+            {/* History */}
+            {roundHistory.length > 0 && (
+              <div className="brutal-card">
+                <div className="flex items-center gap-2 mb-4">
+                  <TrendingUp size={16} />
+                  <h3 className="font-secondary font-bold uppercase text-sm">Recent Rounds</h3>
+                </div>
+                <div className="space-y-2">
+                  {roundHistory.map((result, i) => (
+                    <div key={i} className="flex justify-between items-center font-mono text-sm border-b border-border pb-2">
+                      <span className="text-muted-foreground">Round #{roundHistory.length - i}</span>
+                      <span className="text-primary font-bold">{result.payoutMultiplier}x</span>
+                      <span className="text-green-500">+{result.payoutCents}¢</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
+      
+      {/* Footer */}
+      <footer className="text-center mt-12 pt-6 border-t border-border">
+        <p className="text-xs font-mono text-muted-foreground">
+          © 2024 PLINKO LAB • MX-BRUTALIST EDITION
+        </p>
+      </footer>
     </main>
   );
 }

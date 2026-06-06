@@ -1,126 +1,85 @@
-/* app/globals.css - Enhanced Gaming Theme */
+/* app/globals.css */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Gaming-specific theme variables */
 :root {
-  /* Core colors - Neon Gaming Theme */
-  --background: oklch(0.98 0.01 90);
-  --foreground: oklch(0.15 0.02 260);
+  /* MX-Brutalist Color Palette */
+  --background: oklch(0.98 0.01 45);
+  --foreground: oklch(0.15 0.02 45);
   
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0.02 260);
+  --card-foreground: oklch(0.15 0.02 45);
   
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0.02 260);
+  --popover-foreground: oklch(0.15 0.02 45);
   
-  /* Primary - Electric Blue */
-  --primary: oklch(0.55 0.24 260);
+  /* Bold, Vibrant Colors - MX Brutalist Style */
+  --primary: oklch(0.65 0.25 25);
   --primary-foreground: oklch(0.98 0 0);
   
-  /* Secondary - Neon Purple */
-  --secondary: oklch(0.65 0.25 300);
+  --secondary: oklch(0.55 0.25 260);
   --secondary-foreground: oklch(0.98 0 0);
   
-  /* Accent - Neon Pink */
-  --accent: oklch(0.65 0.28 10);
+  --accent: oklch(0.65 0.28 85);
   --accent-foreground: oklch(0.98 0 0);
   
-  --muted: oklch(0.95 0.01 260);
-  --muted-foreground: oklch(0.45 0.02 260);
+  --muted: oklch(0.92 0.02 45);
+  --muted-foreground: oklch(0.45 0.02 45);
   
   --destructive: oklch(0.58 0.25 25);
   --destructive-foreground: oklch(0.98 0 0);
   
-  /* Border & Input */
-  --border: oklch(0.9 0.02 260);
-  --input: oklch(0.95 0.01 260);
-  --ring: oklch(0.55 0.24 260);
+  --border: oklch(0.85 0.02 45);
+  --input: oklch(0.92 0.02 45);
+  --ring: oklch(0.65 0.25 25);
   
-  /* Chart colors for Plinko bins */
-  --chart-1: oklch(0.65 0.25 300);
-  --chart-2: oklch(0.55 0.24 260);
-  --chart-3: oklch(0.65 0.28 10);
-  --chart-4: oklch(0.45 0.2 120);
-  --chart-5: oklch(0.7 0.25 45);
-  
-  /* Sidebar (if needed) */
-  --sidebar: oklch(0.98 0.01 260);
-  --sidebar-foreground: oklch(0.15 0.02 260);
-  --sidebar-primary: oklch(0.55 0.24 260);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.95 0.01 260);
-  --sidebar-accent-foreground: oklch(0.15 0.02 260);
-  --sidebar-border: oklch(0.9 0.02 260);
-  --sidebar-ring: oklch(0.55 0.24 260);
-  
-  /* Gaming-specific shadows - more prominent */
-  --shadow-x: 6px;
-  --shadow-y: 6px;
-  --shadow-blur: 0px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.8;
-  --shadow-color: oklch(0.55 0.24 260 / 0.3);
+  /* Brutalist shadows - no blur, hard edges */
+  --shadow-offset-x: 6px;
+  --shadow-offset-y: 6px;
+  --shadow-offset: var(--shadow-offset-x) var(--shadow-offset-y);
+  --shadow-color: oklch(0 0 0 / 0.15);
   
   /* Typography */
-  --tracking-normal: 0.02em;
-  --letter-spacing: 0.02em;
-  --spacing: 0.25rem;
+  --tracking-normal: -0.01em;
+  --letter-spacing: -0.01em;
   
-  /* Border radius - slightly rounded for modern look */
-  --radius: 0.75rem;
+  /* Border radius - minimal, brutalist */
+  --radius: 0.25rem;
 }
 
-/* Dark mode - Cyberpunk theme */
 .dark {
-  --background: oklch(0.12 0.02 260);
-  --foreground: oklch(0.95 0.01 260);
+  --background: oklch(0.12 0.02 45);
+  --foreground: oklch(0.92 0.01 45);
   
-  --card: oklch(0.15 0.02 260);
-  --card-foreground: oklch(0.95 0.01 260);
+  --card: oklch(0.08 0.02 45);
+  --card-foreground: oklch(0.92 0.01 45);
   
-  --popover: oklch(0.15 0.02 260);
-  --popover-foreground: oklch(0.95 0.01 260);
+  --popover: oklch(0.08 0.02 45);
+  --popover-foreground: oklch(0.92 0.01 45);
   
-  /* Neon glow effect in dark mode */
-  --primary: oklch(0.65 0.28 260);
-  --primary-foreground: oklch(0.12 0.02 260);
+  --primary: oklch(0.75 0.25 25);
+  --primary-foreground: oklch(0.12 0.02 45);
   
-  --secondary: oklch(0.65 0.28 300);
-  --secondary-foreground: oklch(0.12 0.02 260);
+  --secondary: oklch(0.65 0.25 260);
+  --secondary-foreground: oklch(0.98 0 0);
   
-  --accent: oklch(0.65 0.28 10);
-  --accent-foreground: oklch(0.12 0.02 260);
+  --accent: oklch(0.75 0.28 85);
+  --accent-foreground: oklch(0.12 0.02 45);
   
-  --muted: oklch(0.18 0.02 260);
-  --muted-foreground: oklch(0.65 0.02 260);
+  --muted: oklch(0.18 0.02 45);
+  --muted-foreground: oklch(0.65 0.02 45);
   
-  --destructive: oklch(0.58 0.25 25);
-  --destructive-foreground: oklch(0.95 0.01 260);
+  --border: oklch(0.25 0.02 45);
+  --input: oklch(0.15 0.02 45);
+  --ring: oklch(0.75 0.25 25);
   
-  --border: oklch(0.22 0.02 260);
-  --input: oklch(0.15 0.02 260);
-  --ring: oklch(0.65 0.28 260);
-  
-  --sidebar: oklch(0.12 0.02 260);
-  --sidebar-foreground: oklch(0.95 0.01 260);
-  --sidebar-primary: oklch(0.65 0.28 260);
-  --sidebar-primary-foreground: oklch(0.12 0.02 260);
-  --sidebar-accent: oklch(0.18 0.02 260);
-  --sidebar-accent-foreground: oklch(0.95 0.01 260);
-  --sidebar-border: oklch(0.22 0.02 260);
-  --sidebar-ring: oklch(0.65 0.28 260);
-  
-  /* Neon shadows in dark mode */
-  --shadow-color: oklch(0.65 0.28 260 / 0.4);
-  --shadow-opacity: 0.9;
+  --shadow-color: oklch(0.98 0 0 / 0.15);
 }
 
 @theme inline {
-  /* Color variables */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -140,131 +99,46 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Font families */
   --font-sans: var(--font-sans);
   --font-serif: var(--font-serif);
   --font-mono: var(--font-mono);
-  /* --font-primary: var(--font-sans);
-  --font-secondary: var(--font-serif); */
-  
-  
-  /* Font weights for headings */
-  --font-weight-heading: 700;
-  --font-weight-body: 400;
-  --font-weight-bold: 600;
 
-  /* Radius scale */
-  --radius-sm: calc(var(--radius) - 0.25rem);
-  --radius-md: calc(var(--radius) - 0.125rem);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 0.25rem);
-  --radius-2xl: calc(var(--radius) + 0.5rem);
-  --radius-3xl: calc(var(--radius) + 0.75rem);
-
-  /* Shadow system - gaming style with offset */
-  --shadow-2xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in oklch, var(--shadow-color), transparent calc(100% - 30%));
-  --shadow-xs: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) color-mix(in oklch, var(--shadow-color), transparent calc(100% - 50%));
-  --shadow-sm: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-  --shadow: calc(var(--shadow-x) + 2px) calc(var(--shadow-y) + 2px) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-  --shadow-md: calc(var(--shadow-x) + 4px) calc(var(--shadow-y) + 4px) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-  --shadow-lg: calc(var(--shadow-x) + 6px) calc(var(--shadow-y) + 6px) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-  --shadow-xl: calc(var(--shadow-x) + 8px) calc(var(--shadow-y) + 8px) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-  --shadow-2xl: calc(var(--shadow-x) + 12px) calc(var(--shadow-y) + 12px) var(--shadow-blur) var(--shadow-spread) var(--shadow-color);
-
-  /* Typography tracking */
-  --tracking-tighter: calc(var(--tracking-normal) - 0.03em);
-  --tracking-tight: calc(var(--tracking-normal) - 0.015em);
-  --tracking-normal: var(--tracking-normal);
-  --tracking-wide: calc(var(--tracking-normal) + 0.015em);
-  --tracking-wider: calc(var(--tracking-normal) + 0.03em);
-  --tracking-widest: calc(var(--tracking-normal) + 0.06em);
+  --radius-md: calc(var(--radius) - 0.125rem);
+  --radius-sm: calc(var(--radius) - 0.25rem);
   
-  /* Spacing */
-  --spacing: var(--spacing);
-  
-  /* Layout */
-  --shadow-offset-x: var(--shadow-x);
-  --shadow-offset-y: var(--shadow-y);
-  --shadow-blur: var(--shadow-blur);
-  --shadow-spread: var(--shadow-spread);
-  --shadow-opacity: var(--shadow-opacity);
-  --color-shadow-color: var(--shadow-color);
+  --shadow-brutal: var(--shadow-offset) 0px 0px 0px var(--shadow-color);
+  --shadow-brutal-lg: calc(var(--shadow-offset-x) * 2) calc(var(--shadow-offset-y) * 2) 0px 0px var(--shadow-color);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
     letter-spacing: var(--tracking-normal);
-    font-feature-settings: "ss01", "ss02", "cv01", "cv02";
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
   }
   
-  html {
-    @apply font-sans;
-    scroll-behavior: smooth;
-  }
-  
-  /* Gaming-specific heading styles */
   h1, h2, h3, h4, h5, h6 {
-    font-weight: var(--font-weight-heading);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
+    @apply font-bold tracking-tight;
   }
   
-  /* Custom selection color */
-  ::selection {
-    @apply bg-primary/20 text-primary-foreground;
+  /* Brutalist card style */
+  .brutal-card {
+    @apply border-2 border-border bg-card p-4;
+    box-shadow: var(--shadow-brutal);
   }
   
-  /* Custom scrollbar for gaming feel */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  .brutal-button {
+    @apply border-2 border-border font-bold uppercase tracking-wide transition-all duration-100;
+    box-shadow: var(--shadow-brutal);
   }
   
-  ::-webkit-scrollbar-track {
-    @apply bg-muted;
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    @apply bg-primary rounded-full;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-primary/80;
-  }
-}
-
-/* Utility classes for animations */
-@layer utilities {
-  .glow {
-    box-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-  }
-  
-  .glow-text {
-    text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-  }
-  
-  .neon-border {
-    box-shadow: inset 0 0 5px var(--primary), 0 0 5px var(--primary);
+  .brutal-button:hover {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-brutal-lg);
   }
 }

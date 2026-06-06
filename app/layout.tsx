@@ -1,47 +1,33 @@
-// app/layout.tsx (updated)
+// app/layout.tsx
 import type { Metadata } from "next";
-import { Montserrat, Lora, Space_Mono } from "next/font/google";
+import { Space_Grotesk, Fira_Code, Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import "./globals.css";
 
-const fontSans = Montserrat({
+const fontSans = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-sans",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
 
-const fontSerif = Lora({
+const fontSerif = Inter({
   subsets: ["latin"],
   variable: "--font-serif",
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const fontMono = Space_Mono({
+const fontMono = Fira_Code({
   subsets: ["latin"],
   variable: "--font-mono",
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Plinko Lab | Provably-Fair Plinko Game",
-  description: "Experience provably-fair Plinko with deterministic outcomes, smooth animations, and complete verifiability.",
-  keywords: ["plinko", "provably-fair", "crypto game", "deterministic RNG"],
-  authors: [{ name: "Daphnis Labs Intern" }],
-  openGraph: {
-    title: "Plinko Lab - Provably-Fair Plinko Game",
-    description: "Drop the ball, watch it bounce, and verify every outcome.",
-    type: "website",
-    locale: "en_US",
-    siteName: "Plinko Lab",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Plinko Lab - Provably-Fair Plinko Game",
-    description: "Drop the ball, watch it bounce, and verify every outcome.",
-  },
+  title: "Plinko Lab | MX-Brutalist Plinko Game",
+  description: "Provably-fair Plinko game with MX-Brutalist design",
 };
 
 export default function RootLayout({

@@ -8,6 +8,7 @@ import { Controls } from '@/components/game/Controls';
 import { motion } from 'framer-motion';
 import { Trophy, TrendingUp, ShieldCheck } from 'lucide-react';
 import { useSound } from '@/hooks/useSound';
+import { EasterEggsInfo } from '@/components/game/EasterEggsInfo';
 
 interface RoundResult {
   roundId: string;
@@ -135,10 +136,46 @@ export default function GamePage() {
     }
   };
   
+
+  // Inside the GamePage component (around line ~20-30), add:
+const [isSecretTheme, setIsSecretTheme] = useState(false);
+const keyBuffer = useRef<string[]>([]);
+
+// Add this useEffect inside GamePage component (around line ~60-70, after other useEffects)
+useEffect(() => {
+  const handleSecret = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return;
+    
+    keyBuffer.current.push(e.key.toLowerCase());
+    if (keyBuffer.current.length > 11) keyBuffer.current.shift();
+    
+    const typed = keyBuffer.current.join('');
+    if (typed.includes('opensesame')) {
+      setIsSecretTheme(prev => !prev);
+      keyBuffer.current = [];
+      
+      const flash = document.createElement('div');
+      flash.style.position = 'fixed';
+      flash.style.inset = '0';
+      flash.style.backgroundColor = '#ff6b35';
+      flash.style.opacity = '0.3';
+      flash.style.zIndex = '9999';
+      flash.style.pointerEvents = 'none';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 500);
+    }
+  };
+  
+  window.addEventListener('keydown', handleSecret);
+  return () => window.removeEventListener('keydown', handleSecret);
+}, []);
   return (
     <main 
-      className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 font-sans selection:bg-[#ff6b35] selection:text-white transition-all duration-500"
-      style={isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}}
+    className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 font-sans selection:bg-[#ff6b35] selection:text-white transition-all duration-500"
+    style={{ 
+      ...(isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}),
+      ...(isSecretTheme ? { filter: 'sepia(0.5) hue-rotate(-20deg)' } : {})
+    }}
     >
       {/* Header section remains identical */}
       <div className="text-center mb-10 relative">
@@ -237,6 +274,7 @@ export default function GamePage() {
           </div>
         </div>
       </div>
+      <EasterEggsInfo />
     </main>
   );
 }

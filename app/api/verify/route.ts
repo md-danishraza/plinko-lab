@@ -1,6 +1,7 @@
-// app/api/verify/route.ts
-import { NextRequest, NextResponse } from "next/server";
+// app/api/verify/route.ts - Add roundId parameter
+
 import { simulateRound } from "@/lib/fairness/commitReveal";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,6 +11,7 @@ export async function GET(request: NextRequest) {
     const clientSeed = searchParams.get("clientSeed");
     const nonce = searchParams.get("nonce");
     const dropColumn = searchParams.get("dropColumn");
+    const roundId = searchParams.get("roundId"); // NEW
     const rows = parseInt(searchParams.get("rows") || "12");
 
     // Validate inputs
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Simulate the round with given parameters
+    // Simulate the round
     const simulation = await simulateRound({
       rows,
       serverSeed,
@@ -40,6 +42,15 @@ export async function GET(request: NextRequest) {
       dropColumn: dropColumnNum,
     });
 
+    // If roundId provided, fetch stored round for comparison
+    let storedRound = null;
+    if (roundId) {
+      const prisma = (await import("@/lib/db/prisma")).prisma;
+      storedRound = await prisma.round.findUnique({
+        where: { id: roundId },
+      });
+    }
+
     return NextResponse.json({
       commitHex: simulation.commitHex,
       combinedSeed: simulation.combinedSeed,
@@ -47,6 +58,15 @@ export async function GET(request: NextRequest) {
       binIndex: simulation.finalBin,
       path: simulation.path,
       prngFirstValues: simulation.prngFirstValues,
+      ...(storedRound && {
+        storedRound: {
+          commitHex: storedRound.commitHex,
+          pegMapHash: storedRound.pegMapHash,
+          binIndex: storedRound.binIndex,
+          status: storedRound.status,
+        },
+      }),
+      ...(roundId && { roundId }),
     });
   } catch (error) {
     console.error("Error verifying round:", error);

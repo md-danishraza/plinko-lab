@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 import { Trophy, TrendingUp, ShieldCheck } from 'lucide-react';
 import { useSound } from '@/hooks/useSound';
 import { EasterEggsInfo } from '@/components/game/EasterEggsInfo';
+import Link from 'next/link';
+import { Toast } from '@/components/ui/Toast';
 
 interface RoundResult {
   roundId: string;
@@ -16,6 +18,9 @@ interface RoundResult {
   payoutMultiplier: number;
   payoutCents: number;
   serverSeed?: string; // Added to store the revealed seed
+  clientSeed?: string;    // Add this
+  nonce?: string;         // Add this
+  dropColumn?: number;    // Add this
 }
 
 export default function GamePage() {
@@ -40,6 +45,10 @@ export default function GamePage() {
   
   // Audio
   const { isMuted, toggleMute, playPegHit, playWin } = useSound();
+
+  // toast
+  const [showToast, setShowToast] = useState(false);
+const [toastMessage, setToastMessage] = useState('');
 
   // Fetches a brand new COMMIT from the server
   const prepNewRound = async () => {
@@ -100,6 +109,21 @@ export default function GamePage() {
         payoutMultiplier: data.payoutMultiplier,
         payoutCents: data.payoutCents
       });
+
+
+      // === CONSOLE LOG INFO FOR THE ASSIGNMENT ===
+      console.log(`
+        🎯 DROP INITIATED
+        ---------------------------------
+        Round ID:       ${activeRoundId}
+        Client Seed:    ${clientSeed}
+        Target Column:  ${dropColumn}
+        Bet:            ${betCents}¢
+        Path Taken:     ${data.path.join(' → ')}
+        Landing Bin:    ${data.binIndex}
+        Payout Multi:   ${data.payoutMultiplier}x
+        ---------------------------------
+        `);
       
     } catch (error) {
       console.error('Drop failed:', error);
@@ -115,18 +139,42 @@ export default function GamePage() {
     else setCenterStreak(0);
     
     if (!activeRoundId || !lastResult) return;
-
+  
     try {
-      // 1. REVEAL the server seed
       const revealRes = await fetch(`/api/rounds/${activeRoundId}/reveal`, { method: 'POST' });
       const { serverSeed } = await revealRes.json();
       
-      // 2. Update UI History with the revealed seed
-      const completedRound = { ...lastResult, serverSeed };
+      // Get the round data to get clientSeed and dropColumn
+      const roundRes = await fetch(`/api/rounds/${activeRoundId}`);
+      const roundData = await roundRes.json();
+      
+      const completedRound: RoundResult = { 
+        ...lastResult, 
+        serverSeed,
+        clientSeed: roundData.clientSeed,
+        nonce: roundData.nonce,
+        dropColumn: roundData.dropColumn
+      };
       setRoundHistory(prev => [completedRound, ...prev].slice(0, 5));
       setLastResult(completedRound);
       
-      // 3. PREP the next round instantly in the background
+      // Show notification to user
+      console.log(`
+        🔓 SERVER SEED REVEALED
+        ---------------------------------
+        Round ID:       ${activeRoundId}
+        Server Seed:    ${serverSeed}
+        Client Seed:    ${roundData.clientSeed}
+        Nonce:          ${roundData.nonce}
+        Drop Column:    ${roundData.dropColumn}
+        Status:         ✓ Ready for Verification
+        ---------------------------------
+      `);
+      
+        setToastMessage(`Round ${activeRoundId.slice(0, 8)} complete! Server seed revealed.`);
+        setShowToast(true);
+        setTimeout(() => setShowToast(false), 5000);
+      
       setActiveRoundId(null);
       setActiveCommitHex(null);
       await prepNewRound();
@@ -241,20 +289,11 @@ useEffect(() => {
                     </div>
                   </div>
                 </div>
-                <div className="mt-4 pt-4 border-t border-white/10 flex justify-between items-center text-xs font-mono text-white/40">
-                  <span>ID: {lastResult.roundId.slice(0, 8)}...</span>
-                  <a 
-                    href="/verify" 
-                    target="_blank"
-                    className="text-[#4ecdc4] hover:text-white transition-colors underline decoration-white/20"
-                  >
-                    Verify Round
-                  </a>
-                </div>
+                
               </motion.div>
             )}
             
-            {roundHistory.length > 0 && (
+            {/* {roundHistory.length > 0 && (
               <div className="bg-[#1a1a1a] p-5 rounded-xl border border-white/10">
                 <div className="flex items-center gap-2 mb-4">
                   <TrendingUp size={16} className="text-[#ff6b35]" />
@@ -270,11 +309,58 @@ useEffect(() => {
                   ))}
                 </div>
               </div>
-            )}
+            )} */}
+           
+
+           {roundHistory.length > 0 && (
+  <div className="bg-[#1a1a1a] p-5 rounded-xl border border-white/10">
+    <div className="flex items-center gap-2 mb-4">
+      <TrendingUp size={16} className="text-[#ff6b35]" />
+      <h3 className="font-bold uppercase text-sm tracking-widest text-white/70">Session Log</h3>
+    </div>
+    <div className="space-y-3">
+      {roundHistory.map((result, i) => {
+        // Build URL params safely
+        const params = new URLSearchParams();
+        params.set('roundId', result.roundId);
+        if (result.serverSeed) params.set('serverSeed', result.serverSeed);
+        if (result.clientSeed) params.set('clientSeed', result.clientSeed);
+        if (result.nonce) params.set('nonce', result.nonce);
+        if (result.dropColumn !== undefined) params.set('dropColumn', String(result.dropColumn));
+         return (
+        <Link 
+          key={i} 
+          href={`/verify?${params.toString()}`}
+          target="_blank"
+          className="flex justify-between items-center font-mono text-sm border-b border-white/5 pb-2 last:border-0 last:pb-0 hover:bg-white/5 p-2 -mx-2 rounded transition-colors cursor-pointer group"
+        >
+          <div className="flex flex-col">
+            <span className="text-white/40 group-hover:text-white/60 transition text-xs">#{result.roundId.slice(0, 8)}</span>
+            <span className="text-[10px] text-white/20">Click to verify</span>
+          </div>
+          <span className="text-white font-bold">{result.payoutMultiplier}x</span>
+          <span className="text-[#4ecdc4] group-hover:text-[#4ecdc4]/80 transition">+{result.payoutCents}¢</span>
+        </Link>
+      )})}
+    </div>
+    <div className="mt-3 pt-3 border-t border-white/5 text-center">
+      <Link 
+        href="/verify" 
+        target="_blank"
+        className="text-xs text-white/30 hover:text-white/60 transition font-mono"
+      >
+        Verify any round →
+      </Link>
+    </div>
+  </div>
+)}
+
+
           </div>
         </div>
       </div>
       <EasterEggsInfo />
+      {showToast && <Toast message={toastMessage} onClose={() => setShowToast(false)} />}
     </main>
   );
 }

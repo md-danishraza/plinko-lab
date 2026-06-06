@@ -221,13 +221,24 @@ useEffect(() => {
     <main 
     className="min-h-screen bg-[#0a0a0a] text-white p-4 md:p-8 font-sans selection:bg-[#ff6b35] selection:text-white transition-all duration-500"
     style={{ 
-      ...(isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}),
+      // ...(isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}),
       ...(isSecretTheme ? { filter: 'sepia(0.5) hue-rotate(-20deg)' } : {})
     }}
     >
-      {/* Header section remains identical */}
+      {/* Header */}
       <div className="text-center mb-10 relative">
+        
+        {/* Desktop: Top Left Navigation */}
+        <div className="absolute top-0 left-0 hidden md:block">
+          <Link 
+            href="/about" 
+            className="text-xs font-mono font-bold uppercase tracking-widest text-white/50 hover:text-[#ff6b35] transition-colors flex items-center h-9"
+          >
+            [ About Spec ]
+          </Link>
+        </div>
 
+       
         <motion.h1 
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -235,20 +246,31 @@ useEffect(() => {
         >
           PLINKO LAB
         </motion.h1>
+        
         <motion.div 
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          className="flex items-center justify-center gap-4 mt-3"
+          className="flex items-center justify-center gap-3 mt-3 flex-wrap"
         >
           <p className="text-white/50 font-mono text-sm uppercase tracking-widest flex items-center gap-2">
             <ShieldCheck size={16} className="text-[#4ecdc4]" /> Provably-Fair Engine
           </p>
+
+          {/* Mobile: Inline About Link (Hidden on Desktop) */}
+          <Link 
+            href="/about" 
+            className="md:hidden text-white/30 font-mono text-sm uppercase tracking-widest hover:text-[#ff6b35] transition-colors before:content-['•'] before:mr-3 before:text-white/20"
+          >
+            About
+          </Link>
         </motion.div>
       </div>
       
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col lg:flex-row gap-8 items-start">
-          <div className="flex-1 w-full flex justify-center items-start pt-4 lg:pt-0">
+          <div className="flex-1 w-full flex justify-center items-start pt-4 lg:pt-0"
+            style={isTilt ? { transform: 'rotate(3deg)', filter: 'hue-rotate(10deg) contrast(1.2)' } : {}}
+          >
             <PlinkoBoard
               dropColumn={activeDropColumn}
               isDropping={isDropping}

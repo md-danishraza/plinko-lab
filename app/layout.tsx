@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Space_Grotesk, Fira_Code, Inter } from "next/font/google";
 
 import "./globals.css";
+import { Footer } from "@/components/ui/Footer";
 
 const fontSans = Space_Grotesk({
   subsets: ["latin"],
@@ -43,7 +44,7 @@ export default function RootLayout({
         
           {children}
 
-
+        <Footer/>
         
       </body>
     </html>

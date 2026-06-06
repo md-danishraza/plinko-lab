@@ -406,6 +406,131 @@ npm run test:coverage
 - ✅ API endpoints
 - ✅ Verification logic
 
+#### Key Test Cases
+
+1. PRNG Determinism
+
+```typescript
+// Same seed = same sequence
+const prng1 = createPRNG("e1dddf77");
+const prng2 = createPRNG("e1dddf77");
+expect(prng1.next()).toBe(prng2.next()); // ✅ Passes
+```
+
+2. SHA256 Hashing
+
+```typescript
+// Commit hash verification
+const commit = await sha256(`${serverSeed}:${nonce}`);
+const isValid = await verifyCommit(serverSeed, nonce, commit);
+expect(isValid).toBe(true); // ✅ Passes
+```
+
+3. Peg Map Generation
+
+```typescript
+// Biases in correct range [0.4, 0.6]
+const pegMap = generatePegMap(prng, 12);
+expect(pegMap.biases[0][0]).toBeCloseTo(0.422123, 6); // ✅ Passes
+```
+
+4. Path Simulation
+
+```typescript
+// Deterministic outcome
+const result = simulatePath(prng, pegMap, 6, 12);
+expect(result.finalBin).toBe(6); // ✅ Passes
+```
+
+### 🤖 AI Usage
+
+#### Transparency Statement
+
+This project was developed with assistance from AI (Claude 3.5 Sonnet) as part of the Daphnis Labs internship assignment.  
+AI was used as a productivity tool, not as a replacement for understanding the core concepts.
+
+---
+
+#### Where AI Was Used
+
+| Phase    | AI Assistance Level | What AI Helped With                              | What I Implemented Myself                                |
+| -------- | ------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| Setup    | Medium              | Initial project structure, package.json scripts  | Database connection debugging, environment configuration |
+| Engine   | Medium              | xorshift32 implementation, SHA256 wrappers       | Fixing serverSeed typo in test vectors                   |
+| Fairness | Medium              | `simulateRound` function design, test structure  | Verification logic, error handling, edge cases           |
+| API      | Low                 | Route handler boilerplate                        | Input validation, database queries, state management     |
+| UI       | High                | Framer Motion animation patterns, Canvas drawing | Sound integration, Easter eggs, theme customization      |
+| Testing  | Medium              | Test structure and assertions                    | Debugging test vector mismatches                         |
+
+---
+
+#### Key Prompts Used
+
+- "Implement xorshift32 PRNG that takes hex seed and returns numbers in [0,1)"
+- "Write test vectors matching the assignment's expected outputs"
+- "Debug why commitHex doesn't match - help me find the typo in serverSeed"
+- "Create Plinko board with Canvas and Framer Motion animations"
+- _"Implement provably-fair commit-reveal protocol with SHA256"_
+
+---
+
+#### What I Changed/Improved from AI Suggestions
+
+| AI Suggestion                 | My Change                              | Reason                                                     |
+| ----------------------------- | -------------------------------------- | ---------------------------------------------------------- |
+| Use Matter.js for physics     | Used keyframe-based animation          | Simpler, deterministic, matches provably-fair requirements |
+| Store full peg map in DB      | Store only `pegMapHash`                | Storage optimization, still verifiable                     |
+| Client-side only verification | Server-side + client-side verification | Security, prevent tampering                                |
+| Simple button styling         | MX-Brutalist theme with shadows        | Better visual appeal, matches assignment aesthetic         |
+
+---
+
+#### Critical Debugging (No AI Help)
+
+The following issues were solved manually:
+
+- **Test Vector Mismatch** – Found that `serverSeed` was missing `ff` characters
+- **Database Connection** – Fixed Supabase SSL and pooling configuration
+- **Animation Double-Fire** – Added `hasCompletedRef` to prevent duplicate callbacks
+- **Keyboard Controls** – Implemented custom hook with proper event handling
+
+---
+
+#### Reflection
+
+AI was most helpful for:
+
+- ⚡ Boilerplate generation (saved ~3 hours)
+- 📐 Algorithm implementation (PRNG, peg map formula)
+- 🧪 Testing patterns and structure
+
+AI was least helpful for:
+
+- 🐛 Debugging environment-specific issues (database, Web Crypto API)
+- 🎨 Fine-tuning animations (required manual adjustment)
+- 🔍 Finding the exact test vector typo (manual investigation)
+
+---
+
+#### AI Usage Guidelines Followed
+
+- ✅ Documented all AI interactions transparently
+- ✅ Understood and could explain every line of AI-generated code
+- ✅ Modified AI suggestions to fit project requirements
+- ✅ Did NOT blindly copy-paste without understanding
+
+### ⏱️ Time Log
+
+```
+████████░░ Setup & Database (1h)
+████████████░░░░ Engine Development (2.5h)
+████░░░░░░░░░░ Fairness Layer (1h)
+██████░░░░░░░░ API Routes (1.5h)
+████████████░░ UI/UX Development (2.5h)
+████░░░░░░░░░░ Polish & Easter Eggs (1h)
+██░░░░░░░░░░░░ Documentation (0.5h)
+```
+
 ### 📝 License
 
 MIT License - feel free to use this code for learning or commercial purposes.

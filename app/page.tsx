@@ -1,65 +1,103 @@
-import Image from "next/image";
+// app/page.tsx - Demo Theme Page (to be replaced with actual game)
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-background">
+      {/* Theme Toggle */}
+      <ThemeToggle />
+      
+      {/* Hero Section */}
+      <div className="container mx-auto px-4 py-16">
+        <div className="text-center space-y-6">
+          <h1 className="text-6xl md:text-7xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+            Plinko Lab
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Provably-Fair Plinko Game with Deterministic Outcomes
           </p>
+          <div className="flex gap-4 justify-center">
+            <Button size="lg" className="shadow-md">
+              Play Now
+            </Button>
+            <Button size="lg" variant="outline">
+              Verify Round
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Font Demo Cards */}
+        <div className="grid md:grid-cols-3 gap-6 mt-20">
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-sans">Sans Serif</CardTitle>
+              <CardDescription>Montserrat - Clean & Modern</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="font-sans">
+                The quick brown fox jumps over the lazy dog. 1234567890
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-serif">Serif</CardTitle>
+              <CardDescription>Lora - Elegant & Readable</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="font-serif">
+                The quick brown fox jumps over the lazy dog. 1234567890
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-mono">Monospace</CardTitle>
+              <CardDescription>Space Mono - Technical & Precise</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="font-mono">
+                The quick brown fox jumps over the lazy dog. 1234567890
+              </p>
+            </CardContent>
+          </Card>
         </div>
-      </main>
-    </div>
+
+        {/* Features Section */}
+        <div className="mt-20 text-center">
+          <h2 className="text-3xl font-bold mb-8">Features</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { title: "Provably Fair", desc: "Verify every round with SHA256" },
+              { title: "12 Rows", desc: "Classic Plinko experience" },
+              { title: "Deterministic", desc: "Same inputs = same outcomes" },
+              { title: "Open Source", desc: "Fully transparent code" },
+            ].map((feature, i) => (
+              <Card key={i} className="shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg">{feature.title}</CardTitle>
+                  <CardDescription>{feature.desc}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Status Badge */}
+        <div className="mt-20 text-center pb-10">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            Theme System Ready • Dark/Light Mode • Fonts Loaded
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
